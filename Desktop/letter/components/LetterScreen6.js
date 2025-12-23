@@ -1,124 +1,103 @@
-import React, { useState } from 'react';
-import {
-  View,
-  TextInput,
-  TouchableOpacity,
-  Text,
-  Alert,
-  Linking,
-  Platform,
-  StyleSheet,
-  Dimensions,
-  KeyboardAvoidingView,
-  ImageBackground,
-} from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Dimensions, ImageBackground, Animated } from 'react-native';
 
 export default function LetterScreen6({ onBackHome }) {
-  const [message, setMessage] = useState('');
-  const phoneNumber = '0802506208'; 
+  const fullText = 
+    "ยิ้มเย้อๆน้าค้าพี่บูม\n" +
+    "รู้้ตัวมั้ยคะว่ายิ้มแล้วน่ารักมาก\n" +
+    "ขอให้ยิ้มน่ารักๆแบบนี้ไปนานๆนะ" + 
+    "🤍🤍🤍🤍🤍🤍🤍🤍";
+
+  const [displayedText, setDisplayedText] = useState('');
+  const [index, setIndex] = useState(0);
+  const [bgLoaded, setBgLoaded] = useState(false);
+  const opacityAnim = useRef(new Animated.Value(0)).current;
   const { width, height } = Dimensions.get('window');
 
-  const handleSendSMS = () => {
-    if (!message.trim()) {
-      Alert.alert('กรุณาพิมพ์ข้อความก่อนส่ง');
-      return;
+  // fade in หลัง bg โหลด
+  useEffect(() => {
+    if (!bgLoaded) return;
+
+    Animated.timing(opacityAnim, {
+      toValue: 1,
+      duration: 600,
+      useNativeDriver: true,
+    }).start();
+  }, [bgLoaded]);
+
+  // พิมพ์ตัวอักษรทีละตัว
+  useEffect(() => {
+    if (!bgLoaded) return;
+    if (index < fullText.length) {
+      const t = setTimeout(() => {
+        setDisplayedText(prev => prev + fullText[index]);
+        setIndex(index + 1);
+      }, 60);
+      return () => clearTimeout(t);
     }
-
-    const url = Platform.select({
-      ios: `sms:${phoneNumber}&body=${encodeURIComponent(message)}`,
-      android: `sms:${phoneNumber}?body=${encodeURIComponent(message)}`,
-    });
-
-    Linking.canOpenURL(url)
-      .then((supported) => {
-        if (!supported) {
-          Alert.alert('เกิดข้อผิดพลาด', 'ไม่สามารถเปิดแอป SMS ได้');
-        } else {
-          return Linking.openURL(url);
-        }
-      })
-      .catch((err) => {
-        console.error(err);
-        Alert.alert('เกิดข้อผิดพลาด', 'ไม่สามารถส่งข้อความได้');
-      });
-  };
+  }, [index, bgLoaded]);
 
   return (
     <ImageBackground
       source={require('../assets/IMG_7715.png')}
       style={{ width, height }}
       resizeMode="contain"
+      onLoadEnd={() => setBgLoaded(true)}
     >
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        {/* Bottom Container: TextInput + ปุ่ม */}
-        <View style={styles.bottomContainer}>
-          <TextInput
-            style={styles.input}
-            placeholder="Type something…"
-            value={message}
-            onChangeText={setMessage}
-            multiline
-          />
+      <View style={styles.container}>
+        <Animated.View style={[styles.messageBox, { opacity: opacityAnim }]}>
+          <Text style={styles.messageText}>{displayedText}</Text>
+        </Animated.View>
 
-          <TouchableOpacity style={styles.sendButton} onPress={handleSendSMS}>
-            <Text style={styles.sendText}>SEND SMS</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.backButton} onPress={onBackHome}>
-            <Text style={styles.backText}>Back to home</Text>
-          </TouchableOpacity>
-        </View>
-      </KeyboardAvoidingView>
+        <TouchableOpacity style={styles.backButton} onPress={onBackHome}>
+          <Text style={styles.backText}>Back to home</Text>
+        </TouchableOpacity>
+      </View>
     </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  bottomContainer: {
-    position: 'absolute',
-    bottom: 20,
-    width: '100%',
+  container: {
+    flex: 1,
+    justifyContent: 'flex-end', // ให้ปุ่มไปติดขอบล่าง
     alignItems: 'center',
+    paddingBottom: 30, // ระยะห่างจากขอบล่าง
   },
-  input: {
-    width: 220,           // ขนาดเล็กยาวกว่าปุ่มเล็กน้อย
-    minHeight: 50,
-    maxHeight: 150,
-    borderColor: '#3A2A1E',
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 10,
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    textAlignVertical: 'top',
+  messageBox: {
+    width: 250,
+    minHeight: 100,
+    padding: 15,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderRadius: 15,
+    marginBottom: 20, // เว้นระยะจากปุ่ม Back
+    alignSelf: 'center',
   },
-  sendButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 30,
-    borderRadius: 20,
-    backgroundColor: '#3A2A1E',
-    marginBottom: 10,
-  },
-  sendText: {
-    color: '#fff',
-    fontWeight: '600',
+  messageText: {
     fontSize: 16,
+    lineHeight: 24,
+    color: '#3A2A1E',
+    textAlign: 'center',
   },
   backButton: {
     paddingVertical: 12,
     paddingHorizontal: 30,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.85)',
+    backgroundColor: '#3A2A1E',
   },
   backText: {
-    color: '#3A2A1E',
+    color: '#fff',
     fontWeight: '600',
     fontSize: 16,
   },
 });
+
+
+
+
+
+
+
 
 
 
